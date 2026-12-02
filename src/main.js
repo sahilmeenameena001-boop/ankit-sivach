@@ -198,6 +198,32 @@ async function hero() {
   const glyphs = $$('.hero-name .gl', heroEl);
   gsap.set([...glyphs, ...$$('[data-hero-in]', heroEl)], { visibility: 'visible' });
   if (reduced) return;
+
+  // Frame the small window on his face, whatever the screen size. The window is the hero clipped by
+  // the insets below (keep in step with .hero-window in style.css). The photo is scaled and shifted
+  // so the focus point sits in the middle of the window, without ever leaving a gap.
+  const win = $('[data-hero-window]', heroEl);
+  const photo = $('.hw-img img', heroEl);
+  const FOCUS = { x: 0.64, y: 0.37 }; // head and shoulders in as-chamber.webp (fractions of the image)
+  const SPAN = 0.32; // share of the image height shown in the window
+  const RATIO = 1452 / 1083;
+  const focusOnFace = () => {
+    const W = win.clientWidth, H = win.clientHeight;
+    const [t, r, b, l] = innerWidth <= 900 ? [0.76, 0.06, 0.05, 0.48] : [0.54, 0.05, 0.1, 0.66];
+    const wl = W * l, wt = H * t, ww = W * (1 - l - r), wh = H * (1 - t - b);
+    // object-fit: cover with object-position 55% 45%
+    let rw, rh, ox, oy;
+    if (W / H > RATIO) { rw = W; rh = W / RATIO; ox = 0; oy = (H - rh) * 0.45; } else { rh = H; rw = H * RATIO; oy = 0; ox = (W - rw) * 0.55; }
+    const s = gsap.utils.clamp(Math.max(ww / rw, wh / rh, 1), 3, wh / (SPAN * rh));
+    const cx = W / 2, cy = H / 2;
+    let x = wl + ww / 2 - cx - s * (ox + FOCUS.x * rw - cx);
+    let y = wt + wh / 2 - cy - s * (oy + FOCUS.y * rh - cy);
+    // keep the scaled photo covering the whole window
+    const mapX = (px) => cx + s * (px - cx), mapY = (py) => cy + s * (py - cy);
+    x = gsap.utils.clamp(wl + ww - mapX(ox + rw), wl - mapX(ox), x);
+    y = gsap.utils.clamp(wt + wh - mapY(oy + rh), wt - mapY(oy), y);
+    return { x, y, s };
+  };
   gsap
     .timeline({ defaults: { ease: 'expo.out' } })
     .from(glyphs, { yPercent: 120, rotationX: -85, opacity: 0, transformPerspective: 600, duration: 1.4, stagger: 0.06 })
@@ -220,11 +246,18 @@ async function hero() {
   gsap
     .timeline({ scrollTrigger: { trigger: heroEl, start: 'top top', end: '+=150%', scrub: 1, pin: true } })
     .to('[data-hero-window]', { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'power2.inOut', duration: 1 }, 0)
-    .to('.hw-img img', { xPercent: 0, yPercent: 0, x: 0, y: 0, scale: 1, ease: 'power2.inOut', duration: 1 }, 0)
     .to('.hero-content', { yPercent: -18, opacity: 0, ease: 'power1.in', duration: 0.6 }, 0)
     .to(glyphs, { x: (i) => (i - mid) * 26, ease: 'none', duration: 0.6 }, 0)
     .to('[data-hero-caption]', { opacity: 1, y: 0, duration: 0.3 }, 0.75)
     .from('[data-hero-caption] p', { y: 40, duration: 0.3 }, 0.75);
+
+  // The photo's framing is recalculated on resize, so it gets its own trigger (re-reading values on
+  // refresh must not touch the name letters while their intro is still playing).
+  gsap.fromTo(
+    photo,
+    { x: () => focusOnFace().x, y: () => focusOnFace().y, scale: () => focusOnFace().s },
+    { x: 0, y: 0, scale: 1, ease: 'power2.inOut', immediateRender: true, scrollTrigger: { trigger: heroEl, start: 'top top', end: '+=150%', scrub: 1, invalidateOnRefresh: true } }
+  );
 }
 
 /* ---------------- Text effects ---------------- */

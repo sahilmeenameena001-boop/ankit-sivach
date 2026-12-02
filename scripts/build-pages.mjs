@@ -260,7 +260,7 @@ function home() {
       <p class="hero-kicker" data-hero-in><span data-scramble-loop='["Advocate · Delhi High Court","Writs · Criminal · Civil · Arbitration","New Delhi"]'>Advocate · Delhi High Court</span></p>
       <h1 class="hero-name" data-hero-name>${display()}</h1>
       <div class="hero-foot" data-hero-in>
-        <p class="hero-line">A litigation practice before the Delhi High Court and the courts of Delhi, in <em>writs</em>, <em>criminal</em> and <em>civil</em> matters, and <em>arbitration</em>.</p>
+        <p class="hero-line">A litigation practice before the Delhi High Court and the courts of Delhi, in <em>Writs</em>, <em>Criminal</em> and <em>Civil</em> matters, and <em>Arbitration</em>.</p>
         <a class="btn btn-copper magnetic" href="/contact/"><span>Begin a consultation</span>${arrowUp}</a>
       </div>
     </div>
