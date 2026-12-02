@@ -23,9 +23,9 @@ export const site = {
     ['Discretion', 'What a client shares stays in the chambers. Confidentiality is the starting point of every brief.'],
   ],
   courts: [
+    ['Supreme Court', 'Special leave petitions and appeals before the Supreme Court of India.'],
     ['Delhi High Court', 'Writ petitions, criminal and civil petitions, and arbitration petitions under the Arbitration and Conciliation Act, 1996.'],
-    ['Tis Hazari Courts', 'Complaint cases and criminal proceedings before the Chief Metropolitan Magistrate.'],
-    ['District & Sessions Courts', 'Original suits, first appeals and applications before the District and Sessions Judge.'],
+    ['District & Sessions Courts', 'Complaint cases and criminal proceedings before the Chief Metropolitan Magistrate.'],
   ],
   education: { degree: 'B.A. LL.B.', school: 'Symbiosis Law School, Noida', years: '2017 – 2022' },
 };

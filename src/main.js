@@ -419,12 +419,6 @@ function orbit() {
   const spin = gsap.to(ring, { rotation: 360, duration: 18, ease: 'none', repeat: -1 });
   ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => { gsap.to(spin, { timeScale: 1 + Math.min(Math.abs(s.getVelocity()) / 400, 6), duration: 0.2, overwrite: true }); gsap.to(spin, { timeScale: 1, duration: 1.4, delay: 0.25 }); } });
 }
-function velocitySkew() {
-  const els = $$('.post-grid .post-card, .court-row');
-  if (!els.length || reduced) return;
-  const set = gsap.quickTo(els, 'skewY', { duration: 0.6, ease: 'power3' });
-  ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => set(gsap.utils.clamp(-3, 3, s.getVelocity() / -600)) });
-}
 function forms() {
   const li = `<a href="${site.linkedin}" target="_blank" rel="noopener">LinkedIn</a>`;
   $$('[data-enquiry]').forEach((form) => {
@@ -491,7 +485,6 @@ async function boot() {
   toc();
   scrambles();
   orbit();
-  velocitySkew();
 
   await entering;
   await hero();

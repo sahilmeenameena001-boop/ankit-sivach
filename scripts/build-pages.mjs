@@ -336,7 +336,7 @@ function home() {
     <div class="courts-head">
       ${eyebrow('Where he appears')}
       <h2 data-words>The courts of <em>Delhi.</em></h2>
-      <p class="muted" data-reveal>From the Delhi High Court to the courts at Tis Hazari, each forum has its own practice. Knowing it matters as much as knowing the law.</p>
+      <p class="muted" data-reveal>From the Supreme Court to the Delhi High Court, each forum has its own practice. Knowing it matters as much as knowing the law.</p>
     </div>
     <ol class="court-list">
       ${site.courts
