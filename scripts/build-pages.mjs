@@ -140,9 +140,15 @@ const chrome = () => `
 // ---------- Sentence case with capitalised legal names ----------
 // Body text stays in sentence case; names of practice areas, courts and Acts start with capitals.
 const LEGAL_NAMES = [
-  'criminal litigation', 'criminal law', 'civil litigation', 'civil and miscellaneous litigation', 'writ and constitutional',
-  'constitutional law', 'arbitration and conciliation act', 'alternative dispute resolution', 'contract law',
-  'supreme court', 'high court', 'district and sessions judge', 'district and sessions courts', 'district courts',
+  // practice areas (combined phrases first so both halves are capitalised)
+  'criminal and civil litigation', 'civil and criminal litigation', 'criminal and civil petitions', 'civil and criminal petitions',
+  'civil and criminal writs', 'criminal and civil writs', 'civil and criminal writ petitions',
+  'arbitration and alternative dispute resolution', 'alternative dispute resolution', 'arbitration petitions', 'arbitration',
+  'criminal litigation', 'criminal law', 'criminal justice', 'criminal petitions', 'criminal writs', 'quashing petitions', 'quashing applications',
+  'civil litigation', 'civil and miscellaneous litigation', 'civil petitions', 'civil writs', 'civil disputes', 'civil suits', 'original suits', 'first appeals',
+  'writ and constitutional matters', 'writ and constitutional', 'writ petitions', 'writ petition', 'writs', 'constitutional law', 'public law', 'contract law',
+  // courts and Acts (proper names)
+  'arbitration and conciliation act', 'supreme court', 'high court', 'district and sessions judge', 'district and sessions courts', 'district courts',
   'chief metropolitan magistrate', 'tis hazari courts', 'tis hazari court', 'arbitral tribunal',
 ];
 const SMALL = new Set(['and', 'of', 'the']);

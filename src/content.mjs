@@ -53,7 +53,7 @@ export const journey = [
     when: 'Associate',
     title: 'Naginder Benipal',
     role: 'Associate',
-    text: 'Litigation support and appearances in civil, criminal and arbitration matters, from preparation through to representation before the courts.',
+    text: 'Litigation support and appearances in Civil, Criminal and Arbitration matters, from preparation through to representation before the courts.',
   },
   {
     when: 'Today',
@@ -68,7 +68,7 @@ export const practices = [
     slug: 'writ-constitutional',
     n: '01',
     title: 'Writ & Constitutional',
-    tag: 'Civil and criminal writs',
+    tag: 'Civil and Criminal Writs',
     image: 'constitution',
     short: 'Writ petitions before the Delhi High Court on fundamental rights and the legality of action taken by public authorities.',
     intro: [
