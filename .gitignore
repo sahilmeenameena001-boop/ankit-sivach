@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.vite/
+# Placeholder export (another firm's assets), internal research data and raw source photos
+_legacy-export/
+content json/
+PHOTOS/
