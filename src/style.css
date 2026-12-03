@@ -602,5 +602,5 @@ td { padding: 16px; border-top: 1px solid var(--line); vertical-align: top; }
 
 .sc-shade { position: absolute; inset: 0; background: #20282b; opacity: 0; pointer-events: none; border-radius: inherit; }
 
-/* Lady Justice (Bern): keep the blindfolded head in frame in wide crops */
-img[src$="justice-statue.webp"] { object-position: 50% 18%; }
+/* Lady Justice: keep the blindfolded head in frame in wide crops */
+img[src$="justice-statue.webp"] { object-position: 45% 22%; }

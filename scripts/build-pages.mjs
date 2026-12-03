@@ -103,7 +103,7 @@ const footer = () => `
     </div>
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${esc(site.firm)}</span>
-      <span class="credits">${[...credits.map(([what, who, src, lic, licUrl]) => `${what}: <a href="${src}" target="_blank" rel="noopener">${who}</a>, <a href="${licUrl}" target="_blank" rel="noopener">${lic}</a>`), 'Lady Justice (Bern) and Constitution of India images: public domain'].join(' · ')}</span>
+      <span class="credits">${[...credits.map(([what, who, src, lic, licUrl]) => `${what}: <a href="${src}" target="_blank" rel="noopener">${who}</a>, <a href="${licUrl}" target="_blank" rel="noopener">${lic}</a>`), 'Constitution of India image: public domain'].join(' · ')}</span>
     </div>
   </div>
 </footer>`;
@@ -415,7 +415,7 @@ function about() {
     <div>${eyebrow('Profile')}<h2 data-words>Arbitration. Civil. <em>Criminal. Writs.</em></h2></div>
     <div class="profile-text">
       <p data-reveal>${esc(site.name)} practises across arbitration and alternative dispute resolution, civil litigation, criminal law, and writ and constitutional matters. The practice covers contentious and non-contentious work, with appearances primarily before the Delhi High Court.</p>
-      <p data-reveal>In the High Court, the work spans civil and criminal writ petitions, criminal petitions including quashing applications, civil miscellaneous petitions, and arbitration petitions under the Arbitration and Conciliation Act, 1996. Before the courts below, it includes original suits, first appeals and applications before the District and Sessions Judge, and complaint cases before the Chief Metropolitan Magistrate at Tis Hazari Courts.</p>
+      <p data-reveal>In the High Court, the work spans civil and criminal writ petitions, criminal petitions including quashing applications, civil miscellaneous petitions, and arbitration petitions under the Arbitration and Conciliation Act, 1996. In the District Courts, it includes original suits, first appeals and applications, and complaint cases before the Chief Metropolitan Magistrate.</p>
       <p data-reveal>Whatever the forum, a matter moves through the same stages: filing, notice, pleadings, arguments and orders. Clients are kept informed at each one, in plain language, so that every decision they take is an informed one.</p>
     </div>
   </div>

@@ -25,7 +25,7 @@ export const site = {
   courts: [
     ['Supreme Court', 'Special leave petitions and appeals before the Supreme Court of India.'],
     ['Delhi High Court', 'Writ petitions, criminal and civil petitions, and arbitration petitions under the Arbitration and Conciliation Act, 1996.'],
-    ['District & Sessions Courts', 'Complaint cases and criminal proceedings before the Chief Metropolitan Magistrate.'],
+    ['District Courts', 'Complaint cases and criminal proceedings before the Chief Metropolitan Magistrate.'],
   ],
   education: { degree: 'B.A. LL.B.', school: 'Symbiosis Law School, Noida', years: '2017 – 2022' },
 };
@@ -97,9 +97,9 @@ export const practices = [
     title: 'Criminal Litigation',
     tag: 'Petitions, complaints, quashing',
     image: 'justice-statue',
-    short: 'Criminal miscellaneous matters, quashing and review petitions before the Delhi High Court, and complaint cases at Tis Hazari Courts.',
+    short: 'Criminal miscellaneous matters, quashing and review petitions before the Delhi High Court, and complaint cases before the District Courts.',
     intro: [
-      'A criminal case affects liberty, reputation and livelihood at the same time, and the early steps often decide the course of everything that follows. Ankit Siwach handles criminal miscellaneous matters, review petitions and quashing applications before the Delhi High Court, and complaint cases before the Chief Metropolitan Magistrate at Tis Hazari Courts.',
+      'A criminal case affects liberty, reputation and livelihood at the same time, and the early steps often decide the course of everything that follows. Ankit Siwach handles criminal miscellaneous matters, review petitions and quashing applications before the Delhi High Court, and complaint cases before the Chief Metropolitan Magistrate in the District Courts.',
       'The work engages the new criminal codes, the Bharatiya Nyaya Sanhita, 2023, the Bharatiya Nagarik Suraksha Sanhita, 2023 and the Bharatiya Sakshya Adhiniyam, 2023, read alongside the older codes that continue to govern matters begun before they came into force.',
     ],
     covers: ['Quashing petitions in the High Court', 'Criminal miscellaneous applications', 'Review petitions', 'Complaint cases', 'Bail and protection from arrest', 'Revisions and appeals'],
@@ -124,9 +124,9 @@ export const practices = [
     title: 'Civil Litigation',
     tag: 'Suits, appeals, applications',
     image: 'law-library',
-    short: 'Original suits, first appeals and civil petitions before the District and Sessions Judge and the Delhi High Court.',
+    short: 'Original suits, first appeals and civil petitions before the District Courts and the Delhi High Court.',
     intro: [
-      'Civil disputes are usually decided long before final arguments, by the pleadings, by limitation and by what the documents can prove. Ankit Siwach appears in original suits, first appeals and original applications before the District and Sessions Judge and the Delhi High Court, and in miscellaneous civil petitions before the High Court.',
+      'Civil disputes are usually decided long before final arguments, by the pleadings, by limitation and by what the documents can prove. Ankit Siwach appears in original suits, first appeals and original applications before the District Courts and the Delhi High Court, and in miscellaneous civil petitions before the High Court.',
       'The work draws on the Code of Civil Procedure, 1908, the Limitation Act, 1963 and the Indian Contract Act, 1872, the framework within which most contractual and civil disputes are resolved.',
     ],
     covers: ['Original suits and written statements', 'First appeals', 'Civil miscellaneous petitions', 'Injunctions and interim relief', 'Contract disputes', 'Limitation and maintainability'],
@@ -175,7 +175,7 @@ export const practices = [
 ];
 
 export const homeFaqs = [
-  ['Which courts does Ankit Siwach appear before?', 'Primarily the Delhi High Court, along with complaint cases before the Chief Metropolitan Magistrate at Tis Hazari Courts and matters before the District and Sessions Judge.'],
+  ['Which courts does Ankit Siwach appear before?', 'Primarily the Delhi High Court, along with the District Courts, where he handles complaint cases before the Chief Metropolitan Magistrate. The chambers also handles matters before the Supreme Court.'],
   ['What kind of matters does the chambers take on?', 'Writ petitions, criminal litigation including quashing petitions, civil suits and appeals, and arbitration petitions under the Arbitration and Conciliation Act, 1996.'],
   ['I have received a police notice. What should I do first?', 'Keep the notice, note its deadline and seek advice before responding. Bring any FIR, complaint or earlier correspondence to the first conversation.'],
   ['Can you challenge an arbitral award for me?', 'A challenge under Section 34 has a strict time limit: three months from receipt of the award, plus at most 30 days for sufficient cause. Reach out as soon as the award is received.'],
@@ -207,4 +207,5 @@ export const blogMeta = {
 
 // Third-party images that need a credit (shown in the footer of every page).
 export const credits = [
+  ['Lady Justice statue', 'DP Singh Bhullar', 'https://commons.wikimedia.org/wiki/File:Close-up_of_Lady_Justice_statue_holding_scales,_symbolizing_justice_and_fairness.jpg', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
 ];
