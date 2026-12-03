@@ -207,5 +207,4 @@ export const blogMeta = {
 
 // Third-party images that need a credit (shown in the footer of every page).
 export const credits = [
-  ['Lady Justice statue', 'Michal Maňas', 'https://commons.wikimedia.org/wiki/File:Justice_statue.jpg', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
 ];

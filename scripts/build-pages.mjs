@@ -103,7 +103,7 @@ const footer = () => `
     </div>
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${esc(site.firm)}</span>
-      <span class="credits">${credits.map(([what, who, src, lic, licUrl]) => `${what}: <a href="${src}" target="_blank" rel="noopener">${who}</a>, <a href="${licUrl}" target="_blank" rel="noopener">${lic}</a>`).join(' · ')} · Constitution of India image: public domain</span>
+      <span class="credits">${[...credits.map(([what, who, src, lic, licUrl]) => `${what}: <a href="${src}" target="_blank" rel="noopener">${who}</a>, <a href="${licUrl}" target="_blank" rel="noopener">${lic}</a>`), 'Lady Justice (Bern) and Constitution of India images: public domain'].join(' · ')}</span>
     </div>
   </div>
 </footer>`;
@@ -363,7 +363,7 @@ function home() {
   <div class="pb-img" data-speed="0.75">${img('as-railing', 'Ankit Siwach')}</div>
   <div class="pb-shade"></div>
   <div class="wrap pb-inner">
-    <p class="pb-quote" data-words>Candid advice. <em>Careful</em> preparation. Complete confidentiality.</p>
+    <p class="pb-quote" data-words><span>Candid advice.</span> <span><em>Careful</em> preparation.</span> <span>Complete confidentiality.</span></p>
     <a class="link-arrow light" href="/about/" data-reveal>The advocate ${arrow}</a>
   </div>
 </section>
