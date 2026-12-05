@@ -421,29 +421,6 @@ function about() {
   </div>
 </section>
 
-<section class="section journey" data-dark>
-  <div class="wrap">
-    <div class="head-center">${eyebrow('Journey', true)}<h2 data-words>From the classroom <em>to the courtroom</em></h2></div>
-    <div class="jr" data-journey>
-      <svg class="jr-path" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true"><path class="jr-track" d="M50 0 C 80 120, 20 230, 50 330 S 80 540, 50 660 S 20 880, 50 1000"/><path class="jr-draw" data-journey-draw d="M50 0 C 80 120, 20 230, 50 330 S 80 540, 50 660 S 20 880, 50 1000"/></svg>
-      ${journey
-        .map(
-          (j, i) => `
-      <div class="jr-item ${i % 2 ? 'right' : 'left'}" data-journey-item>
-        <span class="jr-dot"></span>
-        <div class="jr-card">
-          <span class="jr-when">${j.when}</span>
-          <h3>${j.title}</h3>
-          <span class="jr-role">${j.role}</span>
-          <p>${j.text}</p>
-        </div>
-      </div>`
-        )
-        .join('')}
-    </div>
-  </div>
-</section>
-
 <section class="section gallery">
   <div class="wrap gallery-grid">
     <div class="g-a"><div class="img-frame" data-color-reveal>${img('as-robes', 'Ankit Siwach in court robes')}</div></div>
@@ -475,7 +452,7 @@ function about() {
 </section>`;
   return layout({
     title: `The Advocate | ${site.firm}`,
-    description: `About ${site.name}, advocate practising before the Delhi High Court: education, journey and approach.`,
+    description: `About ${site.name}, advocate practising before the Delhi High Court: education and approach.`,
     active: '/about/',
     body,
   });
