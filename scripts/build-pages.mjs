@@ -665,8 +665,11 @@ ${pageHero({
 }
 
 function blogsIndex() {
-  // Soft dissolve: the section stays put in the middle of the screen while scrolling fades one
-  // page of posts out and the next one in. main.js groups the cards into pages to fit the screen.
+  // Horizontal rail: one sideways-scrolling row of equal cards, with arrows, a counter, a
+  // progress line and mouse drag. A click pops a card to the front; a second click opens it on Instagram.
+  const reels = instaPosts.filter((p) => p.kind === 'reel').length;
+  const chip = (k, label, count, on = false) =>
+    `<button class="blog-chip${on ? ' is-on' : ''}" type="button" data-blog-filter="${k}" aria-pressed="${on}">${label}<sup>${count}</sup></button>`;
   const card = (p) => `
       <article class="blog-card" data-blog-card data-kind="${p.kind}" data-url="${p.url}" data-embed="${p.embed}" tabindex="0" role="button" aria-label="${p.kind === 'reel' ? 'Reel' : 'Post'} No. ${p.n}: bring to front" data-cursor="View">
         <div class="blog-card-top"><span class="blog-n">No. ${p.n}</span><span class="blog-kind">${p.kind === 'reel' ? 'Reel' : 'Post'}</span></div>
@@ -681,17 +684,24 @@ ${pageHero({
   crumbs: [['Home', '/'], ['Blogs']],
 })}
 <section class="section blogs" data-blogs>
-  <div class="blogs-stage" data-blog-stage>
-    <div class="wrap">
-      <div class="head-split blogs-head">
-        <div>${eyebrow('On Instagram')}<h2 data-words>From our <em>feed</em></h2></div>
-        <div class="blog-count" data-blog-count aria-hidden="true"><span data-blog-page>01</span><i></i><span data-blog-pages>01</span></div>
+  <div class="wrap">
+    <div class="head-split blogs-head">
+      <div>${eyebrow('On Instagram')}<h2 data-words>From our <em>feed</em></h2></div>
+      <div class="blog-controls" data-reveal>
+        <div class="blog-chips" role="group" aria-label="Filter posts">${chip('all', 'All', instaPosts.length, true)}${chip('post', 'Posts', instaPosts.length - reels)}${reels ? chip('reel', 'Reels', reels) : ''}</div>
+        <div class="blog-nav">
+          <span class="blog-count" aria-live="polite"><b data-blog-current>01</b> / <span data-blog-total>${String(instaPosts.length).padStart(2, '0')}</span></span>
+          <button class="blog-arrow" type="button" data-blog-prev aria-label="Previous posts">${arrow}</button>
+          <button class="blog-arrow" type="button" data-blog-next aria-label="Next posts">${arrow}</button>
+        </div>
       </div>
-      <div class="blog-deck" data-blog-deck>${instaPosts.map(card).join('')}
-      </div>
-      <div class="blog-dots" data-blog-dots aria-hidden="true"></div>
     </div>
   </div>
+  <div class="blog-rail" data-blog-rail tabindex="0" aria-label="Instagram posts, scroll sideways">
+    <div class="blog-track" data-blog-track>${instaPosts.map(card).join('')}
+    </div>
+  </div>
+  <div class="wrap"><div class="blog-bar" aria-hidden="true"><span data-blog-bar></span></div></div>
 </section>
 <section class="section blogs-more">
   <div class="wrap head-split">

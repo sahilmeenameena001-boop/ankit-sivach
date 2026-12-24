@@ -484,28 +484,25 @@ function forms() {
   });
 }
 
-/* ---------------- Blogs: Instagram posts, soft dissolve ---------------- */
-// The section stays still in the middle of the screen; scrolling fades the current page of
-// posts out and the next one in. Cards are placed on a grid so every page shares the same
-// cells (no DOM moves, so the iframes never reload). Each card shows a fixed window of
-// Instagram's caption-free embed (header + image), scaled to the card's width.
+/* ---------------- Blogs: Instagram rail ---------------- */
+// One sideways-scrolling row of equal cards. Each card shows a fixed window of Instagram's
+// caption-free embed (header + image), scaled to the card's width.
 const EMBED_W = 326;
 const fitEmbed = (el) => el.style.setProperty('--s', el.clientWidth / EMBED_W);
 
 function blogs() {
-  const section = $('[data-blogs]');
-  if (!section) return;
-  const stage = $('[data-blog-stage]', section);
-  const deck = $('[data-blog-deck]', section);
-  const cards = $$('[data-blog-card]', deck);
-  const dotsEl = $('[data-blog-dots]', section);
+  const rail = $('[data-blog-rail]');
+  if (!rail) return;
+  const track = $('[data-blog-track]', rail);
+  const cards = $$('[data-blog-card]', track);
   const pop = $('[data-blog-pop]');
   document.body.append(pop); // outside the smooth-scroll content, whose transform would break position: fixed
   const popCard = $('[data-blog-pop-card]', pop);
   const frame = $('[data-blog-pop-frame]', pop);
   const link = $('[data-blog-pop-link]', pop);
-  const fitAll = () => $$('.blog-embed', deck).forEach(fitEmbed);
-  new ResizeObserver(fitAll).observe(deck);
+  let moved = false; // set while a mouse drag is under way, so the click that ends it doesn't pop a card
+  const fitAll = () => $$('.blog-embed', track).forEach(fitEmbed);
+  fitAll();
 
   // ---- Pop to front: click (or Enter) a card; clicking the popped card opens Instagram.
   let from = null;
@@ -548,7 +545,7 @@ function blogs() {
       .to('.blog-pop-shade', { autoAlpha: 0, duration: 0.4 }, 0.1);
   };
   cards.forEach((card) => {
-    card.addEventListener('click', () => open(card));
+    card.addEventListener('click', () => !moved && open(card));
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(card); }
     });
@@ -557,86 +554,81 @@ function blogs() {
   document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
   link.addEventListener('click', () => setTimeout(close, 300));
 
-  // With reduced motion the posts stay a plain grid.
-  if (reduced) return fitAll();
-
-  // ---- Soft dissolve between pages of posts.
-  const GAP = () => parseFloat(getComputedStyle(deck).columnGap) || 0;
-  const colsFor = (w) => (w > 1200 ? 5 : w > 960 ? 4 : w > 640 ? 3 : 2);
-  let st = null, tl = null, layoutKey = '';
-  const setCounter = (i, n) => {
-    $('[data-blog-page]', section).textContent = String(i + 1).padStart(2, '0');
-    $$('button', dotsEl).forEach((d, k) => d.classList.toggle('is-on', k === i));
-    cards.forEach((c) => c.toggleAttribute('inert', +c.dataset.page !== i));
+  // ---- Arrows, counter and progress line.
+  const cur = $('[data-blog-current]'), total = $('[data-blog-total]'), bar = $('[data-blog-bar]');
+  const prev = $('[data-blog-prev]'), next = $('[data-blog-next]');
+  const pad = (n) => String(n).padStart(2, '0');
+  const visible = () => cards.filter((c) => c.style.display !== 'none');
+  const step = () => { const v = visible(); return v.length > 1 ? v[1].offsetLeft - v[0].offsetLeft : rail.clientWidth; };
+  const update = () => {
+    const max = rail.scrollWidth - rail.clientWidth;
+    const p = max > 0 ? rail.scrollLeft / max : 1;
+    const n = visible().length;
+    const i = p > 0.995 ? n : Math.min(n, Math.round(rail.scrollLeft / step()) + 1);
+    cur.textContent = pad(i);
+    total.textContent = pad(n);
+    gsap.to(bar, { scaleX: Math.max(p, 1 / Math.max(n, 1)), duration: 0.4, ease: 'power3.out', overwrite: true });
+    prev.disabled = rail.scrollLeft < 4;
+    next.disabled = rail.scrollLeft > max - 4;
   };
-  const build = () => {
-    const cols = colsFor(innerWidth);
-    section.classList.add('is-dissolve');
-    // How many rows fit in the stage: card height = top row + embed window (326 x 380).
-    const gap = GAP();
-    const cardW = (deck.clientWidth - gap * (cols - 1)) / cols;
-    const cardH = cardW * (380 / 326) + 46;
-    const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0;
-    const head = $('.blogs-head', stage);
-    const other = px(stage, 'paddingTop') + px(stage, 'paddingBottom') + head.offsetHeight + px(head, 'marginBottom') + dotsEl.offsetHeight + px(dotsEl, 'marginTop');
-    const free = innerHeight - other;
-    const rows = Math.max(1, Math.min(2, Math.floor((free + gap) / (cardH + gap))));
-    const key = `${cols}x${rows}`;
-    if (key === layoutKey) return;
-    layoutKey = key;
-    st && st.kill(); tl && tl.kill();
-    gsap.set(cards, { clearProps: 'opacity,visibility' });
+  rail.addEventListener('scroll', update, { passive: true });
+  const go = (dir) => rail.scrollBy({ left: dir * step(), behavior: reduced ? 'auto' : 'smooth' });
+  prev.addEventListener('click', () => go(-1));
+  next.addEventListener('click', () => go(1));
+  rail.addEventListener('keydown', (e) => {
+    if (e.target !== rail) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  });
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { fitAll(); update(); }, 150); });
 
-    // Place every card in a page; half-columns let a short last row sit centred.
-    const per = cols * rows;
-    const n = Math.ceil(cards.length / per);
-    deck.style.gridTemplateColumns = `repeat(${cols * 2}, minmax(0, 1fr))`;
-    cards.forEach((c, k) => {
-      const page = Math.floor(k / per), pos = k % per, row = Math.floor(pos / cols), col = pos % cols;
-      const onPage = Math.min(per, cards.length - page * per);
-      const inRow = Math.min(cols, onPage - row * cols);
-      c.dataset.page = page;
-      c.style.gridRow = row + 1;
-      c.style.gridColumn = `${1 + col * 2 + (cols - inRow)} / span 2`;
-    });
-    const pages = [...Array(n)].map((_, i) => cards.filter((c) => +c.dataset.page === i));
-    $('[data-blog-pages]', section).textContent = String(n).padStart(2, '0');
-    $('[data-blog-count]', section).hidden = n < 2;
-    dotsEl.innerHTML = n < 2 ? '' : pages.map((_, i) => `<button type="button" aria-label="Show posts, page ${i + 1} of ${n}"></button>`).join('');
-    fitAll();
-    gsap.set(pages.slice(1).flat(), { autoAlpha: 0 });
-    setCounter(0, n);
-    if (n < 2) return;
+  // ---- Drag with a mouse (touch and trackpads scroll natively).
+  let down = null;
+  rail.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    down = { x: e.clientX, left: rail.scrollLeft };
+    moved = false;
+  });
+  addEventListener('pointermove', (e) => {
+    if (!down) return;
+    const dx = e.clientX - down.x;
+    if (!moved && Math.abs(dx) > 6) { moved = true; rail.classList.add('is-dragging'); }
+    if (moved) rail.scrollLeft = down.left - dx;
+  });
+  addEventListener('pointerup', () => {
+    if (!down) return;
+    down = null;
+    rail.classList.remove('is-dragging');
+    setTimeout(() => (moved = false), 0); // let the click after a drag be ignored first
+  });
 
-    // One unit of timeline per page change; the fade takes the middle half of it.
-    tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
-    tl.addLabel('p0', 0);
-    for (let i = 1; i < n; i++) {
-      tl.to(pages[i - 1], { autoAlpha: 0, duration: 0.45, stagger: 0.03 }, i - 0.8)
-        .fromTo(pages[i], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, stagger: 0.03, immediateRender: false }, i - 0.55)
-        .addLabel(`p${i}`, i);
-    }
-    st = ScrollTrigger.create({
-      trigger: stage,
-      start: 'top top',
-      end: () => `+=${(n - 1) * innerHeight * 0.85}`,
-      pin: true,
-      scrub: 0.6,
-      animation: tl,
-      snap: { snapTo: 'labels', duration: { min: 0.3, max: 0.9 }, delay: 0.08, ease: 'power1.inOut' },
-      onUpdate: (self) => setCounter(Math.round(self.progress * (n - 1)), n),
+  // ---- Filter chips: cards leave, the rest slide in sideways.
+  $$('[data-blog-filter]').forEach((chip) =>
+    chip.addEventListener('click', () => {
+      if (chip.classList.contains('is-on')) return;
+      $$('[data-blog-filter]').forEach((c) => { c.classList.toggle('is-on', c === chip); c.setAttribute('aria-pressed', c === chip); });
+      const k = chip.dataset.blogFilter;
+      const apply = () => {
+        cards.forEach((c) => (c.style.display = k === 'all' || c.dataset.kind === k ? '' : 'none'));
+        rail.scrollLeft = 0;
+        update();
+        if (!reduced) gsap.fromTo(visible(), { x: 90, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.8, stagger: 0.06, ease: 'expo.out', clearProps: 'transform' });
+      };
+      if (reduced) return apply();
+      gsap.to(visible(), { x: -60, autoAlpha: 0, duration: 0.3, stagger: 0.02, ease: 'power2.in', onComplete: apply });
+    })
+  );
+
+  // ---- Entrance: cards slide in from the right, one after another.
+  if (!reduced) {
+    gsap.set(cards, { x: 140, autoAlpha: 0 });
+    ScrollTrigger.create({
+      trigger: rail, start: 'top 85%', once: true,
+      onEnter: () => gsap.to(cards, { x: 0, autoAlpha: 1, duration: 1.1, stagger: 0.07, ease: 'expo.out', clearProps: 'transform' }),
     });
-    $$('button', dotsEl).forEach((d, i) =>
-      d.addEventListener('click', () => {
-        const y = st.start + (st.end - st.start) * (i / (n - 1));
-        smoother ? smoother.scrollTo(y, true) : scrollTo({ top: y, behavior: 'smooth' });
-      })
-    );
-    ScrollTrigger.refresh();
-  };
-  build();
-  let t;
-  addEventListener('resize', () => { clearTimeout(t); t = setTimeout(build, 200); });
+  }
+  update();
 }
 
 /* ---------------- Boot ---------------- */
