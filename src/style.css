@@ -571,18 +571,15 @@ td { padding: 16px; border-top: 1px solid var(--line); vertical-align: top; }
 .blog-arrow:hover:not(:disabled) { background: var(--copper); border-color: var(--copper); color: var(--bone); transform: scale(1.06); }
 .blog-arrow:disabled { opacity: 0.35; cursor: default; }
 
-.blog-rail {
-  --card: 290px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
-  scrollbar-width: none; overscroll-behavior-x: contain; outline: none;
-}
-.blog-rail::-webkit-scrollbar { display: none; }
-.blog-rail.is-dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.blog-rail { --card: 290px; --gap: 24px; overflow: hidden; touch-action: pan-y; user-select: none; cursor: grab; outline: none; }
+.blog-rail.is-dragging { cursor: grabbing; }
 .blog-rail:focus-visible { box-shadow: inset 0 0 0 1px var(--copper); }
-/* Vertical padding leaves room for the hover lift and its shadow. */
-.blog-track { display: flex; align-items: flex-start; gap: 24px; width: max-content; padding: 22px calc(50% - var(--card) / 2) 40px; }
+/* Vertical padding leaves room for the hover lift and its shadow. The gap is a margin so the
+   cloned set follows the originals at the same spacing. */
+.blog-track { display: flex; align-items: flex-start; width: max-content; padding: 22px 0 40px; will-change: transform; }
 
 .blog-card {
-  position: relative; flex: none; width: var(--card); scroll-snap-align: center;
+  position: relative; flex: none; width: var(--card); margin-right: var(--gap);
   display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 12px;
   background: var(--paper); border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.6); cursor: pointer; outline: none;
   transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.55s var(--ease), border-color 0.4s, opacity 0.5s var(--ease), filter 0.5s var(--ease);
@@ -591,7 +588,6 @@ td { padding: 16px; border-top: 1px solid var(--line); vertical-align: top; }
 @media (hover: hover) {
   .blog-card:hover { transform: translateY(-12px) scale(1.035); box-shadow: 0 34px 70px rgba(32, 40, 43, 0.16); border-color: var(--copper); z-index: 2; }
   .blog-track:hover .blog-card:not(:hover) { opacity: 0.6; transform: scale(0.97); filter: grayscale(0.6); }
-  .blog-rail.is-dragging .blog-card { transform: none !important; opacity: 1 !important; filter: none !important; }
 }
 .blog-card.is-source { opacity: 0.25 !important; }
 .blog-card-top { display: flex; justify-content: space-between; align-items: center; padding: 2px 2px 0; }
@@ -632,8 +628,7 @@ td { padding: 16px; border-top: 1px solid var(--line); vertical-align: top; }
 .blog-pop-close:hover { background: var(--copper); }
 
 @media (max-width: 640px) {
-  .blog-rail { --card: min(290px, 78vw); }
-  .blog-track { gap: 16px; }
+  .blog-rail { --card: min(290px, 78vw); --gap: 16px; }
   .blog-arrow { width: 42px; height: 42px; }
   .blog-pop-close { top: 14px; right: 14px; width: 44px; height: 44px; }
 }

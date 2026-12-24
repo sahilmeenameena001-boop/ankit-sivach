@@ -484,8 +484,8 @@ function forms() {
   });
 }
 
-/* ---------------- Blogs: Instagram rail ---------------- */
-// One sideways-scrolling row of equal cards. Each card shows a fixed window of Instagram's
+/* ---------------- Blogs: Instagram rail (moves on its own, right to left) ---------------- */
+// One row of equal cards. Each card shows a fixed window of Instagram's
 // caption-free embed (header + image), scaled to the card's width.
 const EMBED_W = 326;
 const fitEmbed = (el) => el.style.setProperty('--s', el.clientWidth / EMBED_W);
@@ -495,28 +495,142 @@ function blogs() {
   if (!rail) return;
   const track = $('[data-blog-track]', rail);
   const cards = $$('[data-blog-card]', track);
+  const cur = $('[data-blog-current]'), total = $('[data-blog-total]'), bar = $('[data-blog-bar]');
+  const pad = (n) => String(n).padStart(2, '0');
+  const SPEED = -50; // px per second; negative = cards travel from right to left.
+  const fitAll = () => $$('.blog-embed', track).forEach(fitEmbed);
+  fitAll();
+  let railW = rail.clientWidth;
+  new ResizeObserver(() => {
+    if (rail.clientWidth === railW) return;
+    railW = rail.clientWidth;
+    fitAll();
+    layout();
+  }).observe(rail);
+
+  // The row loops endlessly: when the cards are wider than the screen, one copy of them
+  // follows the originals, and the track's offset wraps within one set's width.
+  let setW = 0, step = 0, loop = false, x = 0;
+  let mid = 0; // index of the card nearest the middle of the screen
+  const gapOf = () => parseFloat(getComputedStyle(cards[0]).marginRight) || 0;
+  // Offset that puts card i exactly in the middle of the rail.
+  const centreX = (i) => rail.clientWidth / 2 - (step - gapOf()) / 2 - i * step;
+  const wrapX = (v) => (loop ? gsap.utils.wrap(-setW, 0, v) : gsap.utils.clamp(Math.min(0, rail.clientWidth - setW), centreX(0), v));
+  const render = () => {
+    x = wrapX(x);
+    gsap.set(track, { x });
+    const n = cards.length;
+    if (!step) return;
+    // The counter names the card in the middle of the screen; the bar follows it.
+    const k = Math.round((centreX(0) - x) / step);
+    mid = loop ? gsap.utils.wrap(0, n, k) : gsap.utils.clamp(0, n - 1, k);
+    cur.textContent = pad(mid + 1);
+    total.textContent = pad(n);
+    bar.style.transform = `scaleX(${(mid + 1) / n})`;
+  };
+  function layout() {
+    $$('.is-clone', track).forEach((c) => c.remove());
+    step = cards[0].offsetWidth + gapOf();
+    setW = step * cards.length;
+    loop = setW > rail.clientWidth;
+    if (loop) {
+      cards.forEach((c) => {
+        const k = c.cloneNode(true);
+        k.classList.add('is-clone');
+        k.setAttribute('aria-hidden', 'true');
+        k.removeAttribute('tabindex');
+        k.addEventListener('click', () => !dragged && open(c, k));
+        track.appendChild(k);
+      });
+      fitAll();
+    }
+    x = centreX(mid); // keep the same card in the middle (card 01 on first load)
+    render();
+  }
+
+  // Auto movement: paused while hovered, focused, dragged, popped open, off screen or with reduced motion.
+  const hold = new Set();
+  const pause = (why, on) => (on ? hold.add(why) : hold.delete(why));
+  if (reduced) hold.add('reduced');
+  new IntersectionObserver(([e]) => pause('offscreen', !e.isIntersecting)).observe(rail);
+  if (fine) {
+    rail.addEventListener('mouseenter', () => pause('hover', true));
+    rail.addEventListener('mouseleave', () => pause('hover', false));
+  }
+  rail.addEventListener('focusin', () => pause('focus', true));
+  rail.addEventListener('focusout', () => pause('focus', false));
+  let nudge = null;
+  gsap.ticker.add((t, dt) => {
+    if (!loop || hold.size || nudge || document.hidden) return;
+    x += (SPEED * Math.min(dt, 64)) / 1000;
+    render();
+  });
+
+  // Arrows move the row one card, landing it in the middle; the movement resumes afterwards.
+  const go = (dir) => {
+    if (!step) return;
+    const o = { v: x };
+    const target = centreX(0) - (Math.round((centreX(0) - x) / step) + dir) * step;
+    nudge && nudge.kill();
+    nudge = gsap.to(o, { v: target, duration: reduced ? 0 : 0.7, ease: 'power3.inOut', onUpdate: () => { x = o.v; render(); }, onComplete: () => (nudge = null) });
+  };
+  $('[data-blog-prev]').addEventListener('click', () => go(-1));
+  $('[data-blog-next]').addEventListener('click', () => go(1));
+  rail.addEventListener('keydown', (e) => {
+    if (e.target !== rail) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  });
+
+  // Drag (mouse, pen or touch) and sideways trackpad swipes.
+  let down = null, dragged = false;
+  rail.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    down = { x: e.clientX, start: x, id: e.pointerId };
+    dragged = false;
+  });
+  addEventListener('pointermove', (e) => {
+    if (!down || e.pointerId !== down.id) return;
+    const dx = e.clientX - down.x;
+    if (!dragged && Math.abs(dx) > 6) { dragged = true; pause('drag', true); rail.classList.add('is-dragging'); nudge && nudge.kill(); nudge = null; }
+    if (dragged) { x = down.start + dx; render(); }
+  });
+  const up = () => {
+    if (!down) return;
+    down = null;
+    rail.classList.remove('is-dragging');
+    pause('drag', false);
+    setTimeout(() => (dragged = false), 0); // let the click that ends a drag be ignored first
+  };
+  addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
+  rail.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    x -= e.deltaX;
+    render();
+  }, { passive: false });
+
+  // Pop to the front: click (or Enter) brings a card forward; clicking the popped card opens Instagram.
   const pop = $('[data-blog-pop]');
   document.body.append(pop); // outside the smooth-scroll content, whose transform would break position: fixed
   const popCard = $('[data-blog-pop-card]', pop);
   const frame = $('[data-blog-pop-frame]', pop);
   const link = $('[data-blog-pop-link]', pop);
-  let moved = false; // set while a mouse drag is under way, so the click that ends it doesn't pop a card
-  const fitAll = () => $$('.blog-embed', track).forEach(fitEmbed);
-  fitAll();
-
-  // ---- Pop to front: click (or Enter) a card; clicking the popped card opens Instagram.
-  let from = null;
-  const open = (card) => {
+  let from = null, fromEl = null;
+  function open(card, el = card) {
     from = card;
+    fromEl = el;
+    pause('pop', true);
     $('[data-blog-pop-n]', pop).textContent = $('.blog-n', card).textContent;
     link.href = card.dataset.url;
     frame.src = card.dataset.embed;
     pop.hidden = false;
     lock(true);
     fitEmbed($('.blog-embed', popCard));
-    card.classList.add('is-source');
+    el.classList.add('is-source');
     if (reduced) return link.focus();
-    const a = card.getBoundingClientRect(), b = popCard.getBoundingClientRect();
+    const a = el.getBoundingClientRect(), b = popCard.getBoundingClientRect();
     gsap.timeline({ onComplete: () => link.focus() })
       .fromTo('.blog-pop-shade', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, 0)
       .fromTo(popCard,
@@ -524,27 +638,28 @@ function blogs() {
         { x: 0, y: 0, scale: 1, duration: 0.75, ease: 'back.out(1.25)' }, 0)
       .fromTo('.blog-pop-close', { autoAlpha: 0, rotate: -90 }, { autoAlpha: 1, rotate: 0, duration: 0.5 }, 0.3)
       .fromTo('.blog-pop-cta', { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.5 }, 0.45);
-  };
+  }
   const close = () => {
     if (pop.hidden) return;
-    const card = from;
+    const el = fromEl;
     const done = () => {
       pop.hidden = true;
       frame.removeAttribute('src');
-      card.classList.remove('is-source');
+      el.classList.remove('is-source');
       gsap.set([popCard, '.blog-pop-shade'], { clearProps: 'all' });
       lock(false);
-      card.focus({ preventScroll: true });
+      pause('pop', false);
+      (el.isConnected && !el.classList.contains('is-clone') ? el : from).focus({ preventScroll: true });
     };
     if (reduced) return done();
-    const a = card.getBoundingClientRect(), b = popCard.getBoundingClientRect();
+    const a = el.getBoundingClientRect(), b = popCard.getBoundingClientRect();
     gsap.timeline({ onComplete: done })
       .to('.blog-pop-close', { autoAlpha: 0, duration: 0.2 }, 0)
       .to(popCard, { x: a.left + a.width / 2 - (b.left + b.width / 2), y: a.top + a.height / 2 - (b.top + b.height / 2), scale: a.width / b.width, duration: 0.5, ease: 'power3.inOut' }, 0)
       .to('.blog-pop-shade', { autoAlpha: 0, duration: 0.4 }, 0.1);
   };
   cards.forEach((card) => {
-    card.addEventListener('click', () => !moved && open(card));
+    card.addEventListener('click', () => !dragged && open(card));
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(card); }
     });
@@ -553,65 +668,15 @@ function blogs() {
   document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
   link.addEventListener('click', () => setTimeout(close, 300));
 
-  // ---- Arrows, counter and progress line.
-  const cur = $('[data-blog-current]'), total = $('[data-blog-total]'), bar = $('[data-blog-bar]');
-  const prev = $('[data-blog-prev]'), next = $('[data-blog-next]');
-  const pad = (n) => String(n).padStart(2, '0');
-  // The track is padded by half the screen on each side, so each snap point centres one card
-  // and the counter names the card in the middle (card 01 starts there).
-  const step = () => (cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : rail.clientWidth);
-  const update = () => {
-    const max = rail.scrollWidth - rail.clientWidth;
-    const p = max > 0 ? rail.scrollLeft / max : 1;
-    const n = cards.length;
-    const i = Math.min(n, Math.round(rail.scrollLeft / step()) + 1);
-    cur.textContent = pad(i);
-    total.textContent = pad(n);
-    gsap.to(bar, { scaleX: Math.max(p, 1 / Math.max(n, 1)), duration: 0.4, ease: 'power3.out', overwrite: true });
-    prev.disabled = rail.scrollLeft < 4;
-    next.disabled = rail.scrollLeft > max - 4;
-  };
-  rail.addEventListener('scroll', update, { passive: true });
-  const go = (dir) => rail.scrollBy({ left: dir * step(), behavior: reduced ? 'auto' : 'smooth' });
-  prev.addEventListener('click', () => go(-1));
-  next.addEventListener('click', () => go(1));
-  rail.addEventListener('keydown', (e) => {
-    if (e.target !== rail) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
-  });
-  let rt;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { fitAll(); update(); }, 150); });
-
-  // ---- Drag with a mouse (touch and trackpads scroll natively).
-  let down = null;
-  rail.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    down = { x: e.clientX, left: rail.scrollLeft };
-    moved = false;
-  });
-  addEventListener('pointermove', (e) => {
-    if (!down) return;
-    const dx = e.clientX - down.x;
-    if (!moved && Math.abs(dx) > 6) { moved = true; rail.classList.add('is-dragging'); }
-    if (moved) rail.scrollLeft = down.left - dx;
-  });
-  addEventListener('pointerup', () => {
-    if (!down) return;
-    down = null;
-    rail.classList.remove('is-dragging');
-    setTimeout(() => (moved = false), 0); // let the click after a drag be ignored first
-  });
-
-  // ---- Entrance: cards slide in from the right, one after another.
+  layout();
+  // Entrance: cards slide in from the right, the way the row travels.
   if (!reduced) {
-    gsap.set(cards, { x: 140, autoAlpha: 0 });
+    gsap.set($$('[data-blog-card]', track), { xPercent: 40, autoAlpha: 0 });
     ScrollTrigger.create({
-      trigger: rail, start: 'top 85%', once: true,
-      onEnter: () => gsap.to(cards, { x: 0, autoAlpha: 1, duration: 1.1, stagger: 0.07, ease: 'expo.out', clearProps: 'transform' }),
+      trigger: rail, start: 'top 88%', once: true,
+      onEnter: () => gsap.to($$('[data-blog-card]', track), { xPercent: 0, autoAlpha: 1, duration: 1.1, stagger: 0.06, ease: 'expo.out', clearProps: 'transform' }),
     });
   }
-  update();
 }
 
 /* ---------------- Boot ---------------- */
