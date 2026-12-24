@@ -484,6 +484,161 @@ function forms() {
   });
 }
 
+/* ---------------- Blogs: Instagram posts, soft dissolve ---------------- */
+// The section stays still in the middle of the screen; scrolling fades the current page of
+// posts out and the next one in. Cards are placed on a grid so every page shares the same
+// cells (no DOM moves, so the iframes never reload). Each card shows a fixed window of
+// Instagram's caption-free embed (header + image), scaled to the card's width.
+const EMBED_W = 326;
+const fitEmbed = (el) => el.style.setProperty('--s', el.clientWidth / EMBED_W);
+
+function blogs() {
+  const section = $('[data-blogs]');
+  if (!section) return;
+  const stage = $('[data-blog-stage]', section);
+  const deck = $('[data-blog-deck]', section);
+  const cards = $$('[data-blog-card]', deck);
+  const dotsEl = $('[data-blog-dots]', section);
+  const pop = $('[data-blog-pop]');
+  document.body.append(pop); // outside the smooth-scroll content, whose transform would break position: fixed
+  const popCard = $('[data-blog-pop-card]', pop);
+  const frame = $('[data-blog-pop-frame]', pop);
+  const link = $('[data-blog-pop-link]', pop);
+  const fitAll = () => $$('.blog-embed', deck).forEach(fitEmbed);
+  new ResizeObserver(fitAll).observe(deck);
+
+  // ---- Pop to front: click (or Enter) a card; clicking the popped card opens Instagram.
+  let from = null;
+  const open = (card) => {
+    from = card;
+    $('[data-blog-pop-n]', pop).textContent = $('.blog-n', card).textContent;
+    $('[data-blog-pop-kind]', pop).textContent = $('.blog-kind', card).textContent;
+    link.href = card.dataset.url;
+    frame.src = card.dataset.embed;
+    pop.hidden = false;
+    lock(true);
+    fitEmbed($('.blog-embed', popCard));
+    card.classList.add('is-source');
+    if (reduced) return link.focus();
+    const a = card.getBoundingClientRect(), b = popCard.getBoundingClientRect();
+    gsap.timeline({ onComplete: () => link.focus() })
+      .fromTo('.blog-pop-shade', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, 0)
+      .fromTo(popCard,
+        { x: a.left + a.width / 2 - (b.left + b.width / 2), y: a.top + a.height / 2 - (b.top + b.height / 2), scale: a.width / b.width },
+        { x: 0, y: 0, scale: 1, duration: 0.75, ease: 'back.out(1.25)' }, 0)
+      .fromTo('.blog-pop-close', { autoAlpha: 0, rotate: -90 }, { autoAlpha: 1, rotate: 0, duration: 0.5 }, 0.3)
+      .fromTo('.blog-pop-cta', { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.5 }, 0.45);
+  };
+  const close = () => {
+    if (pop.hidden) return;
+    const card = from;
+    const done = () => {
+      pop.hidden = true;
+      frame.removeAttribute('src');
+      card.classList.remove('is-source');
+      gsap.set([popCard, '.blog-pop-shade'], { clearProps: 'all' });
+      lock(false);
+      card.focus({ preventScroll: true });
+    };
+    if (reduced) return done();
+    const a = card.getBoundingClientRect(), b = popCard.getBoundingClientRect();
+    gsap.timeline({ onComplete: done })
+      .to('.blog-pop-close', { autoAlpha: 0, duration: 0.2 }, 0)
+      .to(popCard, { x: a.left + a.width / 2 - (b.left + b.width / 2), y: a.top + a.height / 2 - (b.top + b.height / 2), scale: a.width / b.width, duration: 0.5, ease: 'power3.inOut' }, 0)
+      .to('.blog-pop-shade', { autoAlpha: 0, duration: 0.4 }, 0.1);
+  };
+  cards.forEach((card) => {
+    card.addEventListener('click', () => open(card));
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(card); }
+    });
+  });
+  $$('[data-blog-close]', pop).forEach((el) => el.addEventListener('click', close));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
+  link.addEventListener('click', () => setTimeout(close, 300));
+
+  // With reduced motion the posts stay a plain grid.
+  if (reduced) return fitAll();
+
+  // ---- Soft dissolve between pages of posts.
+  const GAP = () => parseFloat(getComputedStyle(deck).columnGap) || 0;
+  const colsFor = (w) => (w > 1200 ? 5 : w > 960 ? 4 : w > 640 ? 3 : 2);
+  let st = null, tl = null, layoutKey = '';
+  const setCounter = (i, n) => {
+    $('[data-blog-page]', section).textContent = String(i + 1).padStart(2, '0');
+    $$('button', dotsEl).forEach((d, k) => d.classList.toggle('is-on', k === i));
+    cards.forEach((c) => c.toggleAttribute('inert', +c.dataset.page !== i));
+  };
+  const build = () => {
+    const cols = colsFor(innerWidth);
+    section.classList.add('is-dissolve');
+    // How many rows fit in the stage: card height = top row + embed window (326 x 380).
+    const gap = GAP();
+    const cardW = (deck.clientWidth - gap * (cols - 1)) / cols;
+    const cardH = cardW * (380 / 326) + 46;
+    const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0;
+    const head = $('.blogs-head', stage);
+    const other = px(stage, 'paddingTop') + px(stage, 'paddingBottom') + head.offsetHeight + px(head, 'marginBottom') + dotsEl.offsetHeight + px(dotsEl, 'marginTop');
+    const free = innerHeight - other;
+    const rows = Math.max(1, Math.min(2, Math.floor((free + gap) / (cardH + gap))));
+    const key = `${cols}x${rows}`;
+    if (key === layoutKey) return;
+    layoutKey = key;
+    st && st.kill(); tl && tl.kill();
+    gsap.set(cards, { clearProps: 'opacity,visibility' });
+
+    // Place every card in a page; half-columns let a short last row sit centred.
+    const per = cols * rows;
+    const n = Math.ceil(cards.length / per);
+    deck.style.gridTemplateColumns = `repeat(${cols * 2}, minmax(0, 1fr))`;
+    cards.forEach((c, k) => {
+      const page = Math.floor(k / per), pos = k % per, row = Math.floor(pos / cols), col = pos % cols;
+      const onPage = Math.min(per, cards.length - page * per);
+      const inRow = Math.min(cols, onPage - row * cols);
+      c.dataset.page = page;
+      c.style.gridRow = row + 1;
+      c.style.gridColumn = `${1 + col * 2 + (cols - inRow)} / span 2`;
+    });
+    const pages = [...Array(n)].map((_, i) => cards.filter((c) => +c.dataset.page === i));
+    $('[data-blog-pages]', section).textContent = String(n).padStart(2, '0');
+    $('[data-blog-count]', section).hidden = n < 2;
+    dotsEl.innerHTML = n < 2 ? '' : pages.map((_, i) => `<button type="button" aria-label="Show posts, page ${i + 1} of ${n}"></button>`).join('');
+    fitAll();
+    gsap.set(pages.slice(1).flat(), { autoAlpha: 0 });
+    setCounter(0, n);
+    if (n < 2) return;
+
+    // One unit of timeline per page change; the fade takes the middle half of it.
+    tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
+    tl.addLabel('p0', 0);
+    for (let i = 1; i < n; i++) {
+      tl.to(pages[i - 1], { autoAlpha: 0, duration: 0.45, stagger: 0.03 }, i - 0.8)
+        .fromTo(pages[i], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, stagger: 0.03, immediateRender: false }, i - 0.55)
+        .addLabel(`p${i}`, i);
+    }
+    st = ScrollTrigger.create({
+      trigger: stage,
+      start: 'top top',
+      end: () => `+=${(n - 1) * innerHeight * 0.85}`,
+      pin: true,
+      scrub: 0.6,
+      animation: tl,
+      snap: { snapTo: 'labels', duration: { min: 0.3, max: 0.9 }, delay: 0.08, ease: 'power1.inOut' },
+      onUpdate: (self) => setCounter(Math.round(self.progress * (n - 1)), n),
+    });
+    $$('button', dotsEl).forEach((d, i) =>
+      d.addEventListener('click', () => {
+        const y = st.start + (st.end - st.start) * (i / (n - 1));
+        smoother ? smoother.scrollTo(y, true) : scrollTo({ top: y, behavior: 'smooth' });
+      })
+    );
+    ScrollTrigger.refresh();
+  };
+  build();
+  let t;
+  addEventListener('resize', () => { clearTimeout(t); t = setTimeout(build, 200); });
+}
+
 /* ---------------- Boot ---------------- */
 async function boot() {
   bindLogos();
@@ -500,6 +655,7 @@ async function boot() {
     $$('[data-loader]').forEach((l) => l.remove());
     html.classList.remove('first-visit', 'arriving');
     hero();
+    blogs();
     disclaimer();
     return;
   }
@@ -507,6 +663,7 @@ async function boot() {
   // Start the loader / page arrival straight away; set up scroll effects while it plays.
   const entering = Promise.all([loader(), arrive()]);
   await document.fonts.ready;
+  blogs();
   words();
   scrubWords();
   reveals();
