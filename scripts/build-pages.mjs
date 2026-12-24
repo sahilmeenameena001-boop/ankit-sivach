@@ -5,9 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { site, journey, practices, homeFaqs, blogMeta, credits } from '../src/content.mjs';
 import { AS, AS_CUTS, DISPLAY, DISPLAY_VIEWBOX, WORDMARK, WORDMARK_VIEWBOX, CHAMBERS, CHAMBERS_VIEWBOX } from '../src/marks.js';
 import { loadArticles } from './blog.mjs';
+import { loadInstagram } from './instagram.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const articles = loadArticles(join(root, 'BLOG'), blogMeta);
+// Instagram posts for the Blogs page, from BLOG/instagram-embeds.txt, in file order.
+const instaPosts = loadInstagram(join(root, 'BLOG', 'instagram-embeds.txt'));
+const SITE_URL = site.url.replace(/\/$/, '');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // ---------- Marks & lettering ----------
@@ -32,6 +36,7 @@ const icons = {
   pin: '<svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   phone: '<svg viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>',
   mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 7l9 6 9-6"/></svg>',
+  instagram: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5v.01"/></svg>',
   seal: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>',
 };
 
@@ -41,6 +46,7 @@ const nav = [
   ['The Advocate', '/about/'],
   ['Practice', '/practice-areas/'],
   ['Insights', '/insights/'],
+  ['Blogs', '/blogs/'],
   ['Contact', '/contact/'],
 ];
 
@@ -70,6 +76,7 @@ const contactLines = () =>
     site.phone && `<li>${icons.phone}<a href="tel:${site.phone.replace(/\s/g, '')}">${esc(site.phone)}</a></li>`,
     site.email && `<li>${icons.mail}<a href="mailto:${site.email}">${esc(site.email)}</a></li>`,
     `<li>${icons.linkedin}<a href="${site.linkedin}" target="_blank" rel="noopener">LinkedIn profile</a></li>`,
+    `<li>${icons.instagram}<a href="${site.instagram}" target="_blank" rel="noopener">Instagram profile</a></li>`,
   ]
     .filter(Boolean)
     .join('');
@@ -176,7 +183,9 @@ function layout({ title, description, active, body, bodyClass = '' }) {
 <meta name="theme-color" content="#20282b">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:image" content="/images/as-robes.webp">
+<meta property="og:type" content="website">
+<meta property="og:image" content="${SITE_URL}/images/as-robes.webp">
+<!--seo-url-->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script>(function(d,s){d.classList.add('js');try{if(!s.getItem('as-loaded'))d.classList.add('first-visit');if(s.getItem('as-leave'))d.classList.add('arriving');}catch(e){}})(document.documentElement,sessionStorage)</script>
 <script type="module" src="/src/main.js"></script>
@@ -655,6 +664,64 @@ ${pageHero({
   return layout({ title: `Contact | ${site.firm}`, description: `Contact ${site.firm}, New Delhi.`, active: '/contact/', body });
 }
 
+function blogsIndex() {
+  // Soft dissolve: the section stays put in the middle of the screen while scrolling fades one
+  // page of posts out and the next one in. main.js groups the cards into pages to fit the screen.
+  const card = (p) => `
+      <article class="blog-card" data-blog-card data-kind="${p.kind}" data-url="${p.url}" data-embed="${p.embed}" tabindex="0" role="button" aria-label="${p.kind === 'reel' ? 'Reel' : 'Post'} No. ${p.n}: bring to front" data-cursor="View">
+        <div class="blog-card-top"><span class="blog-n">No. ${p.n}</span><span class="blog-kind">${p.kind === 'reel' ? 'Reel' : 'Post'}</span></div>
+        <div class="blog-embed"><iframe src="${p.embed}" title="Instagram ${p.kind} No. ${p.n}" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
+      </article>`;
+  const body = `
+${pageHero({
+  kicker: 'Blogs',
+  title: 'Notes from <em>the bar</em>',
+  text: `Short explainers, updates from court and practical legal pointers from the ${esc(site.firm)}, as shared on our social handle.`,
+  image: 'law-library',
+  crumbs: [['Home', '/'], ['Blogs']],
+})}
+<section class="section blogs" data-blogs>
+  <div class="blogs-stage" data-blog-stage>
+    <div class="wrap">
+      <div class="head-split blogs-head">
+        <div>${eyebrow('On Instagram')}<h2 data-words>From our <em>feed</em></h2></div>
+        <div class="blog-count" data-blog-count aria-hidden="true"><span data-blog-page>01</span><i></i><span data-blog-pages>01</span></div>
+      </div>
+      <div class="blog-deck" data-blog-deck>${instaPosts.map(card).join('')}
+      </div>
+      <div class="blog-dots" data-blog-dots aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+<section class="section blogs-more">
+  <div class="wrap head-split">
+    <div>${eyebrow('Further reading')}<h2 data-words>Longer <em>notes</em></h2></div>
+    <div>
+      <p class="muted" data-reveal>The posts above are short. For a fuller treatment of questions that come up in practice, read the insights: ${articles.map((a) => `<a href="/insights/${a.slug}/">${esc(a.title)}</a>`).join(', ')}.</p>
+      <a class="link-arrow" href="/insights/" data-reveal>All insights ${arrow}</a>
+    </div>
+  </div>
+</section>
+<div class="blog-pop" data-blog-pop hidden>
+  <div class="blog-pop-shade" data-blog-close></div>
+  <div class="blog-pop-card" data-blog-pop-card role="dialog" aria-modal="true" aria-label="Instagram post">
+    <div class="blog-card-top"><span class="blog-n" data-blog-pop-n></span><span class="blog-kind" data-blog-pop-kind></span></div>
+    <a class="blog-pop-link" data-blog-pop-link data-cursor="Open" href="#" target="_blank" rel="noopener" aria-label="Open this post on Instagram">
+      <div class="blog-embed"><iframe data-blog-pop-frame title="Instagram post" scrolling="no" tabindex="-1"></iframe></div>
+      <span class="blog-pop-cta">Click again to open on Instagram ${arrowUp}</span>
+    </a>
+  </div>
+  <button class="blog-pop-close" type="button" data-blog-close aria-label="Close"><span></span><span></span></button>
+</div>`;
+  return layout({
+    title: `Blogs | ${site.firm}`,
+    description: `Blogs and legal explainers by the ${site.firm}, Advocate, Delhi High Court: short notes on writs, criminal and civil litigation and arbitration, as shared on Instagram.`,
+    active: '/blogs/',
+    body,
+    bodyClass: 'page-blogs',
+  });
+}
+
 function notFound() {
   return layout({
     title: `Page not found | ${site.firm}`,
@@ -670,15 +737,31 @@ const pages = {
   'about/index.html': about(),
   'practice-areas/index.html': practiceIndex(),
   'insights/index.html': insightsIndex(),
+  'blogs/index.html': blogsIndex(),
   'contact/index.html': contact(),
   '404.html': notFound(),
 };
 practices.forEach((p, i) => (pages[`practice-areas/${p.slug}/index.html`] = practicePage(p, i)));
 articles.forEach((a) => (pages[`insights/${a.slug}/index.html`] = articlePage(a)));
+// Public URL for a generated file: about/index.html -> /about/
+const urlFor = (file) => `${SITE_URL}/${file.replace(/index\.html$/, '')}`;
 for (const [file, html] of Object.entries(pages)) {
   const out = join(root, file);
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, html);
+  // 404 gets noindex; every other page gets its canonical address.
+  const seo = file === '404.html'
+    ? '<meta name="robots" content="noindex">'
+    : `<link rel="canonical" href="${urlFor(file)}">\n<meta property="og:url" content="${urlFor(file)}">`;
+  writeFileSync(out, html.replace('<!--seo-url-->', seo));
 }
+// Sitemap and robots.txt go in public/ so Vite copies them to the site root.
+const today = new Date().toISOString().slice(0, 10);
+const indexed = Object.keys(pages).filter((f) => f !== '404.html');
+writeFileSync(join(root, 'public/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${indexed.map((f) => `  <url><loc>${urlFor(f)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}
+</urlset>
+`);
+writeFileSync(join(root, 'public/robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
 writeFileSync(join(root, 'pages.json'), JSON.stringify(Object.keys(pages), null, 2));
 console.log(`Generated ${Object.keys(pages).length} pages`);

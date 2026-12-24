@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ankit-sivach.vercel.app/sitemap.xml

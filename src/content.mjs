@@ -4,6 +4,7 @@
 // specialisation or track record, so describe what the work involves instead.
 
 const LINKEDIN = 'https://www.linkedin.com/in/ankit-siwach-a9b874179';
+const INSTAGRAM_HANDLE = 'chambersofankitsiwach';
 
 export const site = {
   name: 'Ankit Siwach',
@@ -16,6 +17,10 @@ export const site = {
   address: '',
   formEndpoint: '', // e.g. a Formspree / Web3Forms URL
   linkedin: LINKEDIN,
+  instagram: `https://www.instagram.com/${INSTAGRAM_HANDLE}/`,
+  instagramHandle: `@${INSTAGRAM_HANDLE}`,
+  // Live address of the site, used for canonical links, the sitemap and robots.txt.
+  url: 'https://ankit-sivach.vercel.app',
   tagline: 'Arbitration. Civil. Criminal. Writs.',
   values: [
     ['Integrity', 'Advice that is candid about risk, and conduct that holds up to scrutiny at every stage of a matter.'],
