@@ -667,12 +667,9 @@ ${pageHero({
 function blogsIndex() {
   // Horizontal rail: one sideways-scrolling row of equal cards, with arrows, a counter, a
   // progress line and mouse drag. A click pops a card to the front; a second click opens it on Instagram.
-  const reels = instaPosts.filter((p) => p.kind === 'reel').length;
-  const chip = (k, label, count, on = false) =>
-    `<button class="blog-chip${on ? ' is-on' : ''}" type="button" data-blog-filter="${k}" aria-pressed="${on}">${label}<sup>${count}</sup></button>`;
   const card = (p) => `
       <article class="blog-card" data-blog-card data-kind="${p.kind}" data-url="${p.url}" data-embed="${p.embed}" tabindex="0" role="button" aria-label="${p.kind === 'reel' ? 'Reel' : 'Post'} No. ${p.n}: bring to front" data-cursor="View">
-        <div class="blog-card-top"><span class="blog-n">No. ${p.n}</span><span class="blog-kind">${p.kind === 'reel' ? 'Reel' : 'Post'}</span></div>
+        <div class="blog-card-top"><span class="blog-n">No. ${p.n}</span></div>
         <div class="blog-embed"><iframe src="${p.embed}" title="Instagram ${p.kind} No. ${p.n}" loading="lazy" scrolling="no" tabindex="-1"></iframe></div>
       </article>`;
   const body = `
@@ -685,23 +682,20 @@ ${pageHero({
 })}
 <section class="section blogs" data-blogs>
   <div class="wrap">
-    <div class="head-split blogs-head">
-      <div>${eyebrow('On Instagram')}<h2 data-words>From our <em>feed</em></h2></div>
-      <div class="blog-controls" data-reveal>
-        <div class="blog-chips" role="group" aria-label="Filter posts">${chip('all', 'All', instaPosts.length, true)}${chip('post', 'Posts', instaPosts.length - reels)}${reels ? chip('reel', 'Reels', reels) : ''}</div>
-        <div class="blog-nav">
-          <span class="blog-count" aria-live="polite"><b data-blog-current>01</b> / <span data-blog-total>${String(instaPosts.length).padStart(2, '0')}</span></span>
-          <button class="blog-arrow" type="button" data-blog-prev aria-label="Previous posts">${arrow}</button>
-          <button class="blog-arrow" type="button" data-blog-next aria-label="Next posts">${arrow}</button>
-        </div>
-      </div>
-    </div>
+    <div class="blogs-head"><h2 data-words>From our <em>feed</em></h2></div>
   </div>
   <div class="blog-rail" data-blog-rail tabindex="0" aria-label="Instagram posts, scroll sideways">
     <div class="blog-track" data-blog-track>${instaPosts.map(card).join('')}
     </div>
   </div>
-  <div class="wrap"><div class="blog-bar" aria-hidden="true"><span data-blog-bar></span></div></div>
+  <div class="wrap">
+    <div class="blog-nav">
+      <button class="blog-arrow" type="button" data-blog-prev aria-label="Previous post">${arrow}</button>
+      <span class="blog-count" aria-live="polite"><b data-blog-current>01</b> / <span data-blog-total>${String(instaPosts.length).padStart(2, '0')}</span></span>
+      <button class="blog-arrow" type="button" data-blog-next aria-label="Next post">${arrow}</button>
+    </div>
+    <div class="blog-bar" aria-hidden="true"><span data-blog-bar></span></div>
+  </div>
 </section>
 <section class="section blogs-more">
   <div class="wrap head-split">
@@ -715,7 +709,7 @@ ${pageHero({
 <div class="blog-pop" data-blog-pop hidden>
   <div class="blog-pop-shade" data-blog-close></div>
   <div class="blog-pop-card" data-blog-pop-card role="dialog" aria-modal="true" aria-label="Instagram post">
-    <div class="blog-card-top"><span class="blog-n" data-blog-pop-n></span><span class="blog-kind" data-blog-pop-kind></span></div>
+    <div class="blog-card-top"><span class="blog-n" data-blog-pop-n></span></div>
     <a class="blog-pop-link" data-blog-pop-link data-cursor="Open" href="#" target="_blank" rel="noopener" aria-label="Open this post on Instagram">
       <div class="blog-embed"><iframe data-blog-pop-frame title="Instagram post" scrolling="no" tabindex="-1"></iframe></div>
       <span class="blog-pop-cta">Click again to open on Instagram ${arrowUp}</span>

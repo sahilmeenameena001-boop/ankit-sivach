@@ -509,7 +509,6 @@ function blogs() {
   const open = (card) => {
     from = card;
     $('[data-blog-pop-n]', pop).textContent = $('.blog-n', card).textContent;
-    $('[data-blog-pop-kind]', pop).textContent = $('.blog-kind', card).textContent;
     link.href = card.dataset.url;
     frame.src = card.dataset.embed;
     pop.hidden = false;
@@ -558,13 +557,14 @@ function blogs() {
   const cur = $('[data-blog-current]'), total = $('[data-blog-total]'), bar = $('[data-blog-bar]');
   const prev = $('[data-blog-prev]'), next = $('[data-blog-next]');
   const pad = (n) => String(n).padStart(2, '0');
-  const visible = () => cards.filter((c) => c.style.display !== 'none');
-  const step = () => { const v = visible(); return v.length > 1 ? v[1].offsetLeft - v[0].offsetLeft : rail.clientWidth; };
+  // The track is padded by half the screen on each side, so each snap point centres one card
+  // and the counter names the card in the middle (card 01 starts there).
+  const step = () => (cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : rail.clientWidth);
   const update = () => {
     const max = rail.scrollWidth - rail.clientWidth;
     const p = max > 0 ? rail.scrollLeft / max : 1;
-    const n = visible().length;
-    const i = p > 0.995 ? n : Math.min(n, Math.round(rail.scrollLeft / step()) + 1);
+    const n = cards.length;
+    const i = Math.min(n, Math.round(rail.scrollLeft / step()) + 1);
     cur.textContent = pad(i);
     total.textContent = pad(n);
     gsap.to(bar, { scaleX: Math.max(p, 1 / Math.max(n, 1)), duration: 0.4, ease: 'power3.out', overwrite: true });
@@ -602,23 +602,6 @@ function blogs() {
     rail.classList.remove('is-dragging');
     setTimeout(() => (moved = false), 0); // let the click after a drag be ignored first
   });
-
-  // ---- Filter chips: cards leave, the rest slide in sideways.
-  $$('[data-blog-filter]').forEach((chip) =>
-    chip.addEventListener('click', () => {
-      if (chip.classList.contains('is-on')) return;
-      $$('[data-blog-filter]').forEach((c) => { c.classList.toggle('is-on', c === chip); c.setAttribute('aria-pressed', c === chip); });
-      const k = chip.dataset.blogFilter;
-      const apply = () => {
-        cards.forEach((c) => (c.style.display = k === 'all' || c.dataset.kind === k ? '' : 'none'));
-        rail.scrollLeft = 0;
-        update();
-        if (!reduced) gsap.fromTo(visible(), { x: 90, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.8, stagger: 0.06, ease: 'expo.out', clearProps: 'transform' });
-      };
-      if (reduced) return apply();
-      gsap.to(visible(), { x: -60, autoAlpha: 0, duration: 0.3, stagger: 0.02, ease: 'power2.in', onComplete: apply });
-    })
-  );
 
   // ---- Entrance: cards slide in from the right, one after another.
   if (!reduced) {
